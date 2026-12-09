@@ -13,7 +13,7 @@ export class TratamientosRepository {
     });
   }
 
-  async borrar(id: number) {
+async borrar(id: number) {
     return await Tratamiento.destroy({ where: { idTratamiento: id } });
   }
 
