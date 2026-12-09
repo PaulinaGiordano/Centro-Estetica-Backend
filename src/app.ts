@@ -23,6 +23,5 @@ app.use("/turnos", turnosRouter);
 app.use("/horarios", horariosRouter);
 app.use("/clientes", clientesRouter);
 app.use("/auth", authRouter);
-app.listen(3000, () => {
-  console.log("El servidor está andando");
-});
+
+export default app;

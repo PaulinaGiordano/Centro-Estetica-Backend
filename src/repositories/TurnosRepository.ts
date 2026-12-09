@@ -82,6 +82,7 @@ export class TurnosRepository {
       where: { idCliente },
       attributes: [
         "idTurno",
+        "idProfesional",
         "fecha",
         "hora",
         "estado",
@@ -105,5 +106,12 @@ export class TurnosRepository {
   async findById(id: number) {
     const turno = await Turno.findByPk(id, { raw: true });
     return turno as any;
+  }
+
+  async reprogramar(id: number, fecha: string, hora: string) {
+    await Turno.update(
+      { fecha, hora, estado: "Pendiente" },
+      { where: { idTurno: id } },
+    );
   }
 }

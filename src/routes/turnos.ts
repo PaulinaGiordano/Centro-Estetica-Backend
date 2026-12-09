@@ -1,6 +1,7 @@
 import { Router } from "express";
 import { TurnosRepository } from "../repositories/TurnosRepository";
 import { verificarToken, soloAdmin, soloCliente } from "../middlewares/auth";
+import { esFechaPasada, horarioOcupado } from "../utils/validaciones";
 
 const router = Router();
 const repo = new TurnosRepository();
@@ -28,6 +29,49 @@ router.put(
 
     await repo.cambiarEstado(turno.idTurno, "Cancelado");
     res.json({ mensaje: "Turno cancelado" });
+  },
+);
+
+router.put(
+  "/mios/:id/reprogramar",
+  verificarToken,
+  soloCliente,
+  async (req, res) => {
+    const idCliente = (req as any).usuario.idCliente;
+    const turno = await repo.findById(Number(req.params.id));
+    const fecha = req.body.fecha;
+    const hora = req.body.hora;
+
+    if (!turno || turno.idCliente !== idCliente) {
+      return res.status(404).json({ mensaje: "Turno no encontrado" });
+    }
+    if (turno.estado === "Cancelado") {
+      return res
+        .status(400)
+        .json({ mensaje: "No se puede reprogramar un turno cancelado" });
+    }
+    if (!fecha || !hora) {
+      return res
+        .status(400)
+        .json({ mensaje: "Elegí la nueva fecha y el horario" });
+    }
+    if (esFechaPasada(fecha, hora)) {
+      return res
+        .status(400)
+        .json({
+          mensaje: "No se puede reprogramar a una fecha u hora que ya pasó",
+        });
+    }
+
+    const ocupadas = await repo.findHorasOcupadas(turno.idProfesional, fecha);
+    if (horarioOcupado(ocupadas, hora)) {
+      return res
+        .status(409)
+        .json({ mensaje: "Ese horario ya está ocupado. Elegí otro." });
+    }
+
+    await repo.reprogramar(turno.idTurno, fecha, hora);
+    res.json({ mensaje: "Turno reprogramado" });
   },
 );
 
@@ -71,9 +115,7 @@ router.post("/", verificarToken, soloCliente, async (req, res) => {
     if (!fecha || !hora || !idProfesional || !idTratamiento) {
       return res.status(400).json({ mensaje: "Faltan datos del turno" });
     }
-
-    const momentoTurno = new Date(fecha + "T" + hora);
-    if (momentoTurno < new Date()) {
+    if (esFechaPasada(fecha, hora)) {
       return res
         .status(400)
         .json({
@@ -82,10 +124,7 @@ router.post("/", verificarToken, soloCliente, async (req, res) => {
     }
 
     const ocupadas = await repo.findHorasOcupadas(idProfesional, fecha);
-    const tomada = ocupadas.some(
-      (t) => t.hora.substring(0, 5) === hora.substring(0, 5),
-    );
-    if (tomada) {
+    if (horarioOcupado(ocupadas, hora)) {
       return res
         .status(409)
         .json({ mensaje: "Ese horario ya fue reservado. Elegí otro." });
@@ -99,7 +138,6 @@ router.post("/", verificarToken, soloCliente, async (req, res) => {
       idTratamiento,
       idCliente,
     );
-
     res.status(201).json({ mensaje: "Turno reservado" });
   } catch (error) {
     console.log(error);
