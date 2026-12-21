@@ -15,6 +15,11 @@ router.get("/", async (req, res) => {
 router.delete("/:id", verificarToken, soloAdmin, async (req, res) => {
   try {
     const id = Number(req.params.id);
+        if (await repo.tieneTurnos(id)) {
+      return res
+        .status(409)
+        .json({ mensaje: "No se puede borrar: el profesional tiene turnos" });
+    }
     await repo.borrar(id);
     res.json({ mensaje: "Profesional eliminado" });
   } catch (error) {

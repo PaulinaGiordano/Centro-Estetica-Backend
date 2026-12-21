@@ -1,10 +1,31 @@
 import { Router } from "express";
 import { TurnosRepository } from "../repositories/TurnosRepository";
 import { verificarToken, soloAdmin, soloCliente } from "../middlewares/auth";
-import { esFechaPasada, horarioOcupado } from "../utils/validaciones";
+import { ProfesionalRepository } from "../repositories/ProfesionalRepository";
+import { TratamientosRepository } from "../repositories/TratamientosRepository";
+import {
+  esFechaPasada,
+  horarioOcupado,
+  diaDeLaSemana,
+  horaDentroDeHorarios,
+} from "../utils/validaciones";
 
 const router = Router();
 const repo = new TurnosRepository();
+const repoProfesionales = new ProfesionalRepository();
+const repoTratamientos = new TratamientosRepository();
+
+async function profesionalAtiende(
+  idProfesional: number,
+  fecha: string,
+  hora: string,
+) {
+  const horarios = await repoProfesionales.findHorarios(
+    idProfesional,
+    diaDeLaSemana(fecha),
+  );
+  return horaDentroDeHorarios(horarios, hora);
+}
 
 router.get("/mios", verificarToken, soloCliente, async (req, res) => {
   const idCliente = (req as any).usuario.idCliente;
@@ -61,6 +82,12 @@ router.put(
         .json({
           mensaje: "No se puede reprogramar a una fecha u hora que ya pasó",
         });
+    }
+
+        if (!(await profesionalAtiende(turno.idProfesional, fecha, hora))) {
+      return res.status(400).json({
+        mensaje: "El profesional no atiende en ese día y horario",
+      });
     }
 
     const ocupadas = await repo.findHorasOcupadas(turno.idProfesional, fecha);
@@ -121,6 +148,28 @@ router.post("/", verificarToken, soloCliente, async (req, res) => {
         .json({
           mensaje: "No se puede sacar un turno en una fecha u hora que ya pasó",
         });
+    }
+
+        const profesional = (await repoProfesionales.findById(
+      Number(idProfesional),
+    )) as any;
+    const tratamiento = (await repoTratamientos.findById(
+      Number(idTratamiento),
+    )) as any;
+    if (!profesional || !tratamiento) {
+      return res
+        .status(400)
+        .json({ mensaje: "El profesional o el tratamiento no existe" });
+    }
+    if (profesional.idEspecialidad !== tratamiento.idEspecialidad) {
+      return res.status(400).json({
+        mensaje: "Ese profesional no realiza ese tratamiento",
+      });
+    }
+    if (!(await profesionalAtiende(Number(idProfesional), fecha, hora))) {
+      return res.status(400).json({
+        mensaje: "El profesional no atiende en ese día y horario",
+      });
     }
 
     const ocupadas = await repo.findHorasOcupadas(idProfesional, fecha);

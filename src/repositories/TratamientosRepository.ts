@@ -1,6 +1,7 @@
 import sequelize from "../sequelize";
 import { Tratamiento } from "../models/Tratamiento";
 import { Especialidad } from "../models/Especialidad";
+import { Turno } from "../models/Turno";
 
 export class TratamientosRepository {
   async findAll() {
@@ -11,6 +12,11 @@ export class TratamientosRepository {
       },
       raw: true,
     });
+  }
+
+  async tieneTurnos(id: number) {
+    const cantidad = await Turno.count({ where: { idTratamiento: id } });
+    return cantidad > 0;
   }
 
 async borrar(id: number) {

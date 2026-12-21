@@ -3,6 +3,7 @@ import { Profesional } from "../models/Profesional";
 import { Especialidad } from "../models/Especialidad";
 import { Horario } from "../models/Horario";
 import { Tratamiento } from "../models/Tratamiento";
+import { Turno } from "../models/Turno";
 
 export class ProfesionalRepository {
   async findAll() {
@@ -13,6 +14,11 @@ export class ProfesionalRepository {
       },
       raw: true,
     });
+  }
+
+  async tieneTurnos(id: number) {
+    const cantidad = await Turno.count({ where: { idProfesional: id } });
+    return cantidad > 0;
   }
 
   async borrar(id: number) {
