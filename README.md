@@ -51,7 +51,7 @@ Sistema de gestión para un centro de estética que permite administrar clientes
 ## Tecnologías
 
 - Node.js + Express 5 + TypeScript (se ejecuta con `tsx`)
-- Sequelize (ORM) con MySQL, base alojada en Aiven
+- Sequelize (ORM) con MySQL, base alojada en TiDB Cloud (compatible con MySQL)
 - Autenticación con JWT (roles `admin` y `cliente`) y contraseñas hasheadas con bcrypt
 - Tests con Vitest y Supertest
 
@@ -63,7 +63,7 @@ Sistema de gestión para un centro de estética que permite administrar clientes
    cd Centro-Estetica-Backend
    npm install
    ```
-2. Crear la base de datos MySQL y cargar el script `dump-lumina.sql`. Las contraseñas de los usuarios de prueba ya vienen hasheadas con bcrypt. Si alguna vez quedan contraseñas en texto plano en la base, se pueden hashear con `npx tsx src/scripts/hashear.ts`.
+2. Crear la base de datos MySQL (o TiDB Cloud) y cargar el script `dump-lumina.sql` con `npx tsx src/seed.ts`, después de completar el `.env` del paso 3. El dump no trae contraseñas utilizables: los admins tienen un hash de una contraseña al azar y los clientes se registran desde la app.
 3. Crear un archivo `.env` en la raíz con estas variables:
    ```
    DB_HOST=
@@ -72,8 +72,15 @@ Sistema de gestión para un centro de estética que permite administrar clientes
    DB_PASS=
    DB_NAME=
    JWT_SECRET=
+   ADMIN_PASSWORD=
    ```
-4. Levantar el servidor:
+   `ADMIN_PASSWORD` es la contraseña que van a tener los administradores (mínimo 6 caracteres).
+4. Configurar la contraseña de los administradores:
+   ```bash
+   npx tsx src/scripts/hashear.ts
+   ```
+   El script se la pone hasheada a todos los admins y, si quedó alguna contraseña en texto plano en la base, también la hashea.
+5. Levantar el servidor:
    ```bash
    npm run dev
    ```
@@ -94,9 +101,11 @@ npm test
 
 | Rol | Email | Contraseña |
 | :--- | :--- | :--- |
-| Admin | ana.torres@lumina.com | 123456 |
-| Admin | diego.ramirez@lumina.com | 123456 |
+| Admin | ana.torres@lumina.com | La que se configure en `ADMIN_PASSWORD` |
+| Admin | diego.ramirez@lumina.com | La que se configure en `ADMIN_PASSWORD` |
 | Cliente | Se crea una cuenta desde "Registrate" en el front | - |
+
+Las credenciales de la versión desplegada se entregan por el formulario de entrega, no se publican en el repositorio.
 
 ## Documentación de la API
 

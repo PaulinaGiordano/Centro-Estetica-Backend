@@ -90,9 +90,9 @@ CREATE TABLE turno (
   CONSTRAINT turno_tratamiento_FK FOREIGN KEY (idTratamiento) REFERENCES tratamiento (idTratamiento)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
-INSERT INTO admin VALUES (1,'Ana','Torres','ana.torres@lumina.com','$2b$10$u9nNrIKdqrupdx7LvUg.7.4T05NhTS4ydUi48shSJRjGlvnVwpzim'),(2,'Diego','Ramírez','diego.ramirez@lumina.com','$2b$10$CuEUy6SYEsVC5f2nyzBUyOjHL1.lnFOpTtfCtCj0QvdQD5cMXcrWC');
+INSERT INTO admin VALUES (1,'Ana','Torres','ana.torres@lumina.com','$2b$10$66QrhF6VxznFV5bHcAkZj.YbWbtvpQfsYPYZimKluOxiEuG7zBa3G'),(2,'Diego','Ramírez','diego.ramirez@lumina.com','$2b$10$ENg5afe6SaHQJBBXYkHHQOiipDNnYL/q3hmCmuEdKoi4UoVkZII3i');
 
-INSERT INTO cliente VALUES (1,'Julieta','Fernández','julieta.fernandez@gmail.com','$2b$10$Ro5w6mA1cEIqI1WYvZR4EuGt/Nfjehud8gMJWcBaU6thcQ8zREycC','1145678901'),(2,'Nicolás','Álvarez','nicolas.alvarez@gmail.com','$2b$10$O8LNUMPF9vLaZaLTD7aWie20zt0Uygu/bed6IO2/HYmo69Al9mhvy','1156789012'),(3,'Rocío','Medina','rocio.medina@gmail.com','$2b$10$JlliYntfzR/Thm9gNbaDIeIVXAm1If4N41oOlooWVjnZ7cpVAhTCe','1167890123');
+
 
 INSERT INTO especialidad VALUES (1,'Cosmetología'),(2,'Masajes'),(3,'Manicura y Pedicura'),(4,'Depilación'),(5,'Tratamientos faciales'),(6,'Micropigmentación');
 
