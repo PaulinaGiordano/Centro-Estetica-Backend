@@ -1,5 +1,7 @@
 import express from "express";
 import cors from "cors";
+import helmet from "helmet";
+import { origenPermitido } from "./utils/cors";
 
 import profesionalesRouter from "./routes/profesionales";
 import tratamientosRouter from "./routes/tratamientos";
@@ -15,7 +17,17 @@ const app = express();
 // Render pone un proxy adelante: así req.ip es la IP real del usuario.
 app.set("trust proxy", 1);
 
-app.use(cors());
+// Cabeceras de seguridad (X-Content-Type-Options, Strict-Transport-Security, etc.)
+app.use(helmet());
+
+// Solo el front de Lumina (y localhost) puede llamar a la API desde el navegador.
+app.use(
+  cors({
+    origin: (origen, listo) => listo(null, origenPermitido(origen)),
+    methods: ["GET", "POST", "PUT", "DELETE"],
+    allowedHeaders: ["Content-Type", "Authorization"],
+  }),
+);
 app.use(express.json());
 
 app.use("/profesionales", profesionalesRouter);

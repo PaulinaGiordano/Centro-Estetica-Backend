@@ -1,5 +1,6 @@
 import { Sequelize } from "sequelize";
 import "dotenv/config";
+import { opcionesSSL } from "./utils/ssl";
 
 const sequelize = new Sequelize(
   process.env.DB_NAME as string,
@@ -9,7 +10,7 @@ const sequelize = new Sequelize(
     host: process.env.DB_HOST,
     port: Number(process.env.DB_PORT),
     dialect: "mysql",
-    dialectOptions: { ssl: { rejectUnauthorized: false } },
+    dialectOptions: { ssl: opcionesSSL() },
     logging: false,
   },
 );

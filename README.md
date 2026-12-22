@@ -75,6 +75,10 @@ Sistema de gestión para un centro de estética que permite administrar clientes
    ADMIN_PASSWORD=
    ```
    `ADMIN_PASSWORD` es la contraseña que van a tener los administradores (mínimo 6 caracteres).
+
+   Variables opcionales:
+   - `CORS_ORIGINS`: páginas que pueden llamar a la API, separadas por comas. Si no se pone, se permiten `http://localhost:4200` y el front de Render.
+   - `DB_SSL_CA`: ruta al certificado de la autoridad de la base, solo si el proveedor no usa una autoridad pública (TiDB Cloud no lo necesita). La conexión siempre verifica el certificado del servidor.
 4. Configurar la contraseña de los administradores:
    ```bash
    npx tsx src/scripts/hashear.ts
@@ -95,7 +99,8 @@ npm test
 - `tests/validaciones.test.ts`: tests unitarios de las validaciones de turnos (fecha pasada y horario ocupado).
 - `tests/auth.middleware.test.ts`: tests unitarios de los middlewares de autenticación y roles.
 - `tests/intentosLogin.test.ts`: tests unitarios del límite de intentos fallidos de login.
-- `tests/integracion.test.ts`: tests de integración de la API con Supertest (rutas protegidas, login y errores en JSON).
+- `tests/cors.test.ts`: tests unitarios de la lista de páginas permitidas por CORS.
+- `tests/integracion.test.ts`: tests de integración de la API con Supertest (rutas protegidas, login, errores en JSON, CORS y cabeceras de seguridad).
 
 ## Usuarios de prueba
 

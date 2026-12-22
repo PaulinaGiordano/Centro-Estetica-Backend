@@ -63,4 +63,28 @@ describe("API de Lumina Studio", () => {
       expect(respuesta.status).toBe(400);
     });
   });
+
+  describe("Seguridad", () => {
+    it("responde con cabeceras de seguridad", async () => {
+      const respuesta = await request(app).get("/no-existe");
+
+      expect(respuesta.headers["x-content-type-options"]).toBe("nosniff");
+    });
+
+    it("no le da permiso de CORS a una página que no es la nuestra", async () => {
+      const respuesta = await request(app)
+        .get("/no-existe")
+        .set("Origin", "https://pagina-cualquiera.com");
+
+      expect(respuesta.headers["access-control-allow-origin"]).toBeUndefined();
+    });
+
+    it("sí le da permiso de CORS al front", async () => {
+      const respuesta = await request(app)
+        .get("/no-existe")
+        .set("Origin", "http://localhost:4200");
+
+      expect(respuesta.headers["access-control-allow-origin"]).toBe("http://localhost:4200");
+    });
+  });
 });

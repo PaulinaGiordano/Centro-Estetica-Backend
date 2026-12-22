@@ -1,6 +1,7 @@
 import mysql from 'mysql2/promise';
 import fs from 'fs';
 import 'dotenv/config';
+import { opcionesSSL } from './utils/ssl';
 
 async function main() {
   const sql = fs.readFileSync('dump-lumina.sql', 'utf8');
@@ -11,7 +12,7 @@ async function main() {
     user: process.env.DB_USER,
     password: process.env.DB_PASS,
     database: process.env.DB_NAME,
-    ssl: { rejectUnauthorized: false },
+    ssl: opcionesSSL(),
     multipleStatements: true
   });
 
