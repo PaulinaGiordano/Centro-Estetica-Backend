@@ -4,6 +4,7 @@ import { Turno } from "../models/Turno";
 import { Cliente } from "../models/Clientes";
 import { Profesional } from "../models/Profesional";
 import { Tratamiento } from "../models/Tratamiento";
+import { horarioOcupado } from "../utils/validaciones";
 
 export class TurnosRepository {
   async findAll(estado?: string, fecha?: string) {
@@ -41,22 +42,46 @@ export class TurnosRepository {
     });
   }
 
-  async crear(
+  // Reserva el turno solo si el horario sigue libre. Todo pasa dentro de una
+  // transacción que bloquea al profesional: si dos personas reservan a la vez,
+  // la segunda espera a que termine la primera y ve el horario ya ocupado.
+  async crearSiEstaLibre(
     fecha: string,
     hora: string,
     observaciones: string,
     idProfesional: number,
     idTratamiento: number,
     idCliente: number,
-  ) {
-    await Turno.create({
-      estado: "Pendiente",
-      fecha,
-      hora,
-      observaciones,
-      idProfesional,
-      idTratamiento,
-      idCliente,
+  ): Promise<boolean> {
+    return await sequelize.transaction(async (t) => {
+      await Profesional.findByPk(idProfesional, {
+        lock: t.LOCK.UPDATE,
+        transaction: t,
+      });
+
+      const ocupadas = await Turno.findAll({
+        attributes: ["hora"],
+        where: { idProfesional, fecha, estado: { [Op.ne]: "Cancelado" } },
+        raw: true,
+        transaction: t,
+      });
+      if (horarioOcupado(ocupadas as any[], hora)) {
+        return false;
+      }
+
+      await Turno.create(
+        {
+          estado: "Pendiente",
+          fecha,
+          hora,
+          observaciones,
+          idProfesional,
+          idTratamiento,
+          idCliente,
+        },
+        { transaction: t },
+      );
+      return true;
     });
   }
 
@@ -108,10 +133,40 @@ export class TurnosRepository {
     return turno as any;
   }
 
-  async reprogramar(id: number, fecha: string, hora: string) {
-    await Turno.update(
-      { fecha, hora, estado: "Pendiente" },
-      { where: { idTurno: id } },
-    );
+  // Igual que crearSiEstaLibre, pero para cambiar la fecha y la hora de un
+  // turno que ya existe (sin contarse a sí mismo como ocupado).
+  async reprogramarSiEstaLibre(
+    id: number,
+    idProfesional: number,
+    fecha: string,
+    hora: string,
+  ): Promise<boolean> {
+    return await sequelize.transaction(async (t) => {
+      await Profesional.findByPk(idProfesional, {
+        lock: t.LOCK.UPDATE,
+        transaction: t,
+      });
+
+      const ocupadas = await Turno.findAll({
+        attributes: ["hora"],
+        where: {
+          idProfesional,
+          fecha,
+          estado: { [Op.ne]: "Cancelado" },
+          idTurno: { [Op.ne]: id },
+        },
+        raw: true,
+        transaction: t,
+      });
+      if (horarioOcupado(ocupadas as any[], hora)) {
+        return false;
+      }
+
+      await Turno.update(
+        { fecha, hora, estado: "Pendiente" },
+        { where: { idTurno: id }, transaction: t },
+      );
+      return true;
+    });
   }
 }

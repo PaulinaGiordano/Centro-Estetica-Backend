@@ -5,9 +5,9 @@ import { ProfesionalRepository } from "../repositories/ProfesionalRepository";
 import { TratamientosRepository } from "../repositories/TratamientosRepository";
 import {
   esFechaPasada,
-  horarioOcupado,
   diaDeLaSemana,
   horaDentroDeHorarios,
+  esEstadoValido,
 } from "../utils/validaciones";
 
 const router = Router();
@@ -84,20 +84,24 @@ router.put(
         });
     }
 
-        if (!(await profesionalAtiende(turno.idProfesional, fecha, hora))) {
+    if (!(await profesionalAtiende(turno.idProfesional, fecha, hora))) {
       return res.status(400).json({
         mensaje: "El profesional no atiende en ese día y horario",
       });
     }
 
-    const ocupadas = await repo.findHorasOcupadas(turno.idProfesional, fecha);
-    if (horarioOcupado(ocupadas, hora)) {
+    const reprogramado = await repo.reprogramarSiEstaLibre(
+      turno.idTurno,
+      turno.idProfesional,
+      fecha,
+      hora,
+    );
+    if (!reprogramado) {
       return res
         .status(409)
         .json({ mensaje: "Ese horario ya está ocupado. Elegí otro." });
     }
 
-    await repo.reprogramar(turno.idTurno, fecha, hora);
     res.json({ mensaje: "Turno reprogramado" });
   },
 );
@@ -112,6 +116,9 @@ router.get("/", verificarToken, soloAdmin, async (req, res) => {
 
 router.delete("/:id", verificarToken, soloAdmin, async (req, res) => {
   try {
+    if (!(await repo.findById(Number(req.params.id)))) {
+      return res.status(404).json({ mensaje: "Turno no encontrado" });
+    }
     await repo.borrar(Number(req.params.id));
     res.json({ mensaje: "Turno eliminado" });
   } catch (error) {
@@ -122,11 +129,24 @@ router.delete("/:id", verificarToken, soloAdmin, async (req, res) => {
 router.put("/:id", verificarToken, soloAdmin, async (req, res) => {
   const estado = req.body.estado;
 
-  if (!estado) {
-    return res.status(400).json({ mensaje: "Falta el estado" });
+  if (!esEstadoValido(estado)) {
+    return res.status(400).json({
+      mensaje: "El estado tiene que ser Pendiente, Confirmado o Cancelado",
+    });
   }
 
-  await repo.cambiarEstado(Number(req.params.id), estado);
+  const turno = await repo.findById(Number(req.params.id));
+  if (!turno) {
+    return res.status(404).json({ mensaje: "Turno no encontrado" });
+  }
+  // Un turno cancelado liberó su horario: reactivarlo podría pisar otro turno.
+  if (turno.estado === "Cancelado" && estado !== "Cancelado") {
+    return res
+      .status(409)
+      .json({ mensaje: "Un turno cancelado no se puede reactivar" });
+  }
+
+  await repo.cambiarEstado(turno.idTurno, estado);
   res.json({ mensaje: "Turno actualizado" });
 });
 
@@ -150,7 +170,7 @@ router.post("/", verificarToken, soloCliente, async (req, res) => {
         });
     }
 
-        const profesional = (await repoProfesionales.findById(
+    const profesional = (await repoProfesionales.findById(
       Number(idProfesional),
     )) as any;
     const tratamiento = (await repoTratamientos.findById(
@@ -172,21 +192,20 @@ router.post("/", verificarToken, soloCliente, async (req, res) => {
       });
     }
 
-    const ocupadas = await repo.findHorasOcupadas(idProfesional, fecha);
-    if (horarioOcupado(ocupadas, hora)) {
+    const reservado = await repo.crearSiEstaLibre(
+      fecha,
+      hora,
+      observaciones,
+      Number(idProfesional),
+      Number(idTratamiento),
+      idCliente,
+    );
+    if (!reservado) {
       return res
         .status(409)
         .json({ mensaje: "Ese horario ya fue reservado. Elegí otro." });
     }
 
-    await repo.crear(
-      fecha,
-      hora,
-      observaciones,
-      idProfesional,
-      idTratamiento,
-      idCliente,
-    );
     res.status(201).json({ mensaje: "Turno reservado" });
   } catch (error) {
     console.log(error);

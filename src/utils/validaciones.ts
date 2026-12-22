@@ -42,3 +42,9 @@ export function horaDentroDeHorarios(
       h < Number(x.hora_fin.substring(0, 2)),
   );
 }
+
+export const ESTADOS_TURNO = ["Pendiente", "Confirmado", "Cancelado"];
+
+export function esEstadoValido(estado: unknown): boolean {
+  return typeof estado === "string" && ESTADOS_TURNO.includes(estado);
+}

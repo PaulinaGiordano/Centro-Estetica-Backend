@@ -63,7 +63,7 @@ Sistema de gestión para un centro de estética que permite administrar clientes
    cd Centro-Estetica-Backend
    npm install
    ```
-2. Crear la base de datos MySQL y cargar el script `dump-lumina.sql`.
+2. Crear la base de datos MySQL y cargar el script `dump-lumina.sql`. Las contraseñas de los usuarios de prueba ya vienen hasheadas con bcrypt. Si alguna vez quedan contraseñas en texto plano en la base, se pueden hashear con `npx tsx src/scripts/hashear.ts`.
 3. Crear un archivo `.env` en la raíz con estas variables:
    ```
    DB_HOST=
@@ -87,7 +87,8 @@ npm test
 
 - `tests/validaciones.test.ts`: tests unitarios de las validaciones de turnos (fecha pasada y horario ocupado).
 - `tests/auth.middleware.test.ts`: tests unitarios de los middlewares de autenticación y roles.
-- `tests/integracion.test.ts`: tests de integración de la API con Supertest (rutas protegidas y login).
+- `tests/intentosLogin.test.ts`: tests unitarios del límite de intentos fallidos de login.
+- `tests/integracion.test.ts`: tests de integración de la API con Supertest (rutas protegidas, login y errores en JSON).
 
 ## Usuarios de prueba
 

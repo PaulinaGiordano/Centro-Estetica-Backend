@@ -52,6 +52,10 @@ router.put("/:id", verificarToken, soloAdmin, async (req, res) => {
     });
   }
 
+  if (!(await repo.findById(id))) {
+    return res.status(404).json({ mensaje: "Horario no encontrado" });
+  }
+
   await repo.modificar(id, dia_semana, hora_inicio, hora_fin);
   res.json({ mensaje: "Horario modificado" });
 });

@@ -13,7 +13,10 @@ router.get("/", async (req, res) => {
 router.delete("/:id", verificarToken, soloAdmin, async (req, res) => {
   try {
     const id = Number(req.params.id);
-        if (await repo.tieneTurnos(id)) {
+    if (!(await repo.findById(id))) {
+      return res.status(404).json({ mensaje: "Tratamiento no encontrado" });
+    }
+    if (await repo.tieneTurnos(id)) {
       return res
         .status(409)
         .json({ mensaje: "No se puede borrar: el tratamiento tiene turnos" });
@@ -55,6 +58,9 @@ router.put("/:id", verificarToken, soloAdmin, async (req, res) => {
   const idEspecialidad = Number(req.body.idEspecialidad);
   if (!nombre || !descripcion || !duracion || !idEspecialidad) {
     return res.status(400).json({ mensaje: "Faltan datos obligatorios" });
+  }
+  if (!(await repo.findById(id))) {
+    return res.status(404).json({ mensaje: "Tratamiento no encontrado" });
   }
   await repo.modificar(id, nombre, descripcion, duracion, idEspecialidad);
   res.json({ mensaje: "Tratamiento modificado" });

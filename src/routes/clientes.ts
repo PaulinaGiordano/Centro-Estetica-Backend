@@ -1,10 +1,12 @@
 import { Router } from "express";
 import bcrypt from "bcryptjs";
 import { ClientesRepository } from "../repositories/ClientesRepository";
+import { AdminRepository } from "../repositories/AdminRepository";
 import { verificarToken, soloAdmin } from "../middlewares/auth";
 
 const router = Router();
 const repo = new ClientesRepository();
+const repoAdmin = new AdminRepository();
 
 router.get("/", verificarToken, soloAdmin, async (req, res) => {
   const clientes = await repo.findAll();
@@ -30,6 +32,11 @@ router.post("/", verificarToken, soloAdmin, async (req, res) => {
       .status(400)
       .json({ mensaje: "La contraseña tiene que tener al menos 6 caracteres" });
   }
+  if (await repoAdmin.findByEmail(email)) {
+    return res
+      .status(409)
+      .json({ mensaje: "Ya existe un cliente con ese email o teléfono" });
+  }
 
   try {
     const hash = await bcrypt.hash(contra, 10);
@@ -52,6 +59,14 @@ router.put("/:id", verificarToken, soloAdmin, async (req, res) => {
   if (!nombre || !apellido || !email || !telefono) {
     return res.status(400).json({ mensaje: "Faltan datos obligatorios" });
   }
+  if (!(await repo.findById(id))) {
+    return res.status(404).json({ mensaje: "Cliente no encontrado" });
+  }
+  if (await repoAdmin.findByEmail(email)) {
+    return res
+      .status(409)
+      .json({ mensaje: "Ya existe un cliente con ese email o teléfono" });
+  }
 
   try {
     await repo.modificar(id, nombre, apellido, email, telefono);
@@ -69,6 +84,9 @@ router.put("/:id", verificarToken, soloAdmin, async (req, res) => {
 router.delete("/:id", verificarToken, soloAdmin, async (req, res) => {
   const id = Number(req.params.id);
 
+  if (!(await repo.findById(id))) {
+    return res.status(404).json({ mensaje: "Cliente no encontrado" });
+  }
   if (await repo.tieneTurnos(id)) {
     return res
       .status(409)

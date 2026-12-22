@@ -3,6 +3,11 @@ import bcrypt from "bcryptjs";
 import jwt from "jsonwebtoken";
 import { AdminRepository } from "../repositories/AdminRepository";
 import { ClientesRepository } from "../repositories/ClientesRepository";
+import {
+  estaBloqueado,
+  registrarFallo,
+  limpiarIntentos,
+} from "../utils/intentosLogin";
 
 const router = Router();
 const repoAdmin = new AdminRepository();
@@ -19,8 +24,17 @@ router.post("/login", async (req, res) => {
     return res.status(400).json({ mensaje: "Faltan el email o la contraseña" });
   }
 
+  // Se cuentan los fallos por IP y por cuenta, antes de usar bcrypt.
+  const claves = ["ip:" + req.ip, "email:" + String(email).toLowerCase()];
+  if (claves.some((clave) => estaBloqueado(clave))) {
+    return res.status(429).json({
+      mensaje: "Demasiados intentos fallidos. Probá de nuevo en 15 minutos.",
+    });
+  }
+
   const admin = await repoAdmin.findByEmail(email);
   if (admin && (await bcrypt.compare(contra, admin.contraseña))) {
+    claves.forEach(limpiarIntentos);
     const token = crearToken({ idAdmin: admin.idAdmin, rol: "admin" });
     return res.json({
       token,
@@ -30,6 +44,7 @@ router.post("/login", async (req, res) => {
 
   const cliente = await repoCliente.findParaLogin(email);
   if (cliente && (await bcrypt.compare(contra, cliente.contraseña))) {
+    claves.forEach(limpiarIntentos);
     const token = crearToken({ idCliente: cliente.idCliente, rol: "cliente" });
     return res.json({
       token,
@@ -43,6 +58,7 @@ router.post("/login", async (req, res) => {
     });
   }
 
+  claves.forEach((clave) => registrarFallo(clave));
   res.status(401).json({ mensaje: "Email o contraseña incorrectos" });
 });
 
@@ -56,6 +72,12 @@ router.post("/registro", async (req, res) => {
     return res
       .status(400)
       .json({ mensaje: "La contraseña tiene que tener al menos 6 caracteres" });
+  }
+  // El email tiene que ser único entre clientes y administradores.
+  if (await repoAdmin.findByEmail(email)) {
+    return res
+      .status(409)
+      .json({ mensaje: "Ya existe una cuenta con ese email o teléfono" });
   }
 
   try {
